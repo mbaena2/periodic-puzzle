@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Puzle Tabla Periódica</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --cell-size: 60px;
+      --board-bg: #111827;
+      --cell-bg: #1f2937;
+      --cell-border: #374151;
+      --piece-bg: #4b5563;
+      --piece-correct-bg: #10b981;
+      --text-main: #f9fafb;
+      --accent: #3b82f6;
+    }
+
+    @media (max-width: 1280px) {
+      :root {
+        --cell-size: 52px;
+      }
+      .piece {
+        width: 56px;
+        height: 56px;
+      }
+    }
+
+    @media (max-width: 1050px) {
+      :root {
+        --cell-size: 46px;
+      }
+      #board {
+        gap: 0.12rem;
+      }
+      .piece {
+        width: 52px;
+        height: 52px;
+      }
+      #pieces-container {
+        min-width: 220px;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        sans-serif;
+      background: radial-gradient(circle at top, #111827 0, #020617 55%);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 0.6rem 1rem;
+      text-align: center;
+      border-bottom: 1px solid #1f2937;
+    }
+
+    #header-content {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.9rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    #logo {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      border-radius: 0.55rem;
+      background: #0b1224;
+      border: 1px solid #1f2937;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+      padding: 0.35rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    header p {
+      margin: 0.2rem 0 0;
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+
+    .author {
+      opacity: 0.75;
+      font-size: 0.75rem;
+    }
+
+    #app {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      gap: 0.5rem;
+      padding: 0.5rem;
+      overflow: auto;
+    }
+
+    /* Layout: en vertical si la pantalla es estrecha (por si algún día se usa en móvil) */
+    @media (max-width: 900px) {
+      #app {
+        flex-direction: column;
+      }
+    }
+
+    #board-container {
+      flex: 2 1 0;
+      min-width: 0;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 0.75rem;
+      padding: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-height: 0;
+    }
+
+    #board-title {
+      font-size: 0.9rem;
+      opacity: 0.85;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #status {
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+
+    #board {
+      flex: 1;
+      background: var(--board-bg);
+      border-radius: 0.5rem;
+      padding: 0.4rem;
+      display: grid;
+      grid-template-columns: repeat(18, var(--cell-size));
+      grid-auto-rows: var(--cell-size);
+      gap: 0.15rem;
+      overflow: auto;
+    }
+
+    .cell {
+      position: relative;
+      background: var(--cell-bg);
+      border-radius: 0.45rem;
+      border: 1px solid var(--cell-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      opacity: 0.9;
+    }
+
+    .cell .atomic {
+      position: absolute;
+      top: 0.1rem;
+      left: 0.2rem;
+      font-size: 0.55rem;
+      opacity: 0.75;
+    }
+
+    .cell .symbol-placeholder {
+      font-size: 0.95rem;
+      opacity: 0.2;
+    }
+
+    /* Contenedor de piezas */
+    #pieces-container {
+      flex: 1 0 260px;
+      min-width: 260px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 0.75rem;
+      padding: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-height: 0;
+    }
+
+    #pieces-title {
+      font-size: 0.9rem;
+      opacity: 0.85;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #pieces {
+      flex: 1;
+      border-radius: 0.5rem;
+      background: #020617;
+      padding: 0.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      align-content: flex-start;
+      overflow-y: auto;
+    }
+
+    .piece {
+      width: 64px;
+      height: 64px;
+      border-radius: 0.7rem;
+      background: var(--piece-bg);
+      border: 1px solid #6b7280;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 1rem;
+      position: relative;
+      touch-action: none; /* importante para iPad: permite drag con dedo */
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease-out, box-shadow 0.1s ease-out,
+        background 0.1s ease-out, border-color 0.1s ease-out;
+    }
+
+    .piece .atomic {
+      position: absolute;
+      top: 0.15rem;
+      left: 0.2rem;
+      font-size: 0.6rem;
+      opacity: 0.75;
+    }
+
+    .piece .name {
+      font-size: 0.55rem;
+      opacity: 0.75;
+      margin-top: 0.15rem;
+    }
+
+    .piece.dragging {
+      z-index: 999;
+      transform: scale(1.07);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.7);
+      border-color: var(--accent);
+    }
+
+    .piece.correct {
+      background: var(--piece-correct-bg);
+      border-color: #6ee7b7;
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    }
+
+    .drop-highlight {
+      outline: 2px dashed var(--accent);
+      outline-offset: -3px;
+    }
+
+    #message {
+      font-size: 0.8rem;
+      opacity: 0.85;
+      margin-top: 0.1rem;
+    }
+
+    #reset-btn {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      background: #020617;
+      color: var(--text-main);
+    }
+
+    #reset-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div id="header-content">
+      <img
+        id="logo"
+        src="logotipo.jpg"
+        alt="Logo del colegio"
+        width="64"
+        height="64"
+      />
+      <div>
+        <h1>Puzle interactivo de la Tabla Periódica</h1>
+        <p>Arrastra cada elemento a su posición correcta. Optimizado para iPad.</p>
+        <p class="author">Autora: María Dolores Baena Aguilar</p>
+      </div>
+    </div>
+  </header>
+
+  <div id="app">
+    <section id="board-container">
+      <div id="board-title">
+        <span>Tablero (Períodos 1-4)</span>
+        <span id="status"></span>
+      </div>
+      <div id="board"></div>
+      <div id="message"></div>
+    </section>
+
+    <section id="pieces-container">
+      <div id="pieces-title">
+        <span>Piezas</span>
+        <button id="reset-btn">Reiniciar</button>
+      </div>
+      <div id="pieces"></div>
+    </section>
+  </div>
+
+  <script>
+    // --- Datos de elementos hasta Rutherfordio (104) ---
+    // group = columna (1-18), period = fila (1-7)
+    // Para lantanidos/actínidos usamos displayRow/Col para situarlos en filas separadas.
+    const elements = [
+      // Periodo 1
+      { symbol: "H", name: "Hidrógeno", atomic: 1, period: 1, group: 1 },
+      { symbol: "He", name: "Helio", atomic: 2, period: 1, group: 18 },
+
+      // Periodo 2
+      { symbol: "Li", name: "Litio", atomic: 3, period: 2, group: 1 },
+      { symbol: "Be", name: "Berilio", atomic: 4, period: 2, group: 2 },
+      { symbol: "B", name: "Boro", atomic: 5, period: 2, group: 13 },
+      { symbol: "C", name: "Carbono", atomic: 6, period: 2, group: 14 },
+      { symbol: "N", name: "Nitrógeno", atomic: 7, period: 2, group: 15 },
+      { symbol: "O", name: "Oxígeno", atomic: 8, period: 2, group: 16 },
+      { symbol: "F", name: "Flúor", atomic: 9, period: 2, group: 17 },
+      { symbol: "Ne", name: "Neón", atomic: 10, period: 2, group: 18 },
+
+      // Periodo 3
+      { symbol: "Na", name: "Sodio", atomic: 11, period: 3, group: 1 },
+      { symbol: "Mg", name: "Magnesio", atomic: 12, period: 3, group: 2 },
+      { symbol: "Al", name: "Aluminio", atomic: 13, period: 3, group: 13 },
+      { symbol: "Si", name: "Silicio", atomic: 14, period: 3, group: 14 },
+      { symbol: "P", name: "Fósforo", atomic: 15, period: 3, group: 15 },
+      { symbol: "S", name: "Azufre", atomic: 16, period: 3, group: 16 },
+      { symbol: "Cl", name: "Cloro", atomic: 17, period: 3, group: 17 },
+      { symbol: "Ar", name: "Argón", atomic: 18, period: 3, group: 18 },
+
+      // Periodo 4
+      { symbol: "K", name: "Potasio", atomic: 19, period: 4, group: 1 },
+      { symbol: "Ca", name: "Calcio", atomic: 20, period: 4, group: 2 },
+      { symbol: "Sc", name: "Escandio", atomic: 21, period: 4, group: 3 },
+      { symbol: "Ti", name: "Titanio", atomic: 22, period: 4, group: 4 },
+      { symbol: "V", name: "Vanadio", atomic: 23, period: 4, group: 5 },
+      { symbol: "Cr", name: "Cromo", atomic: 24, period: 4, group: 6 },
+      { symbol: "Mn", name: "Manganeso", atomic: 25, period: 4, group: 7 },
+      { symbol: "Fe", name: "Hierro", atomic: 26, period: 4, group: 8 },
+      { symbol: "Co", name: "Cobalto", atomic: 27, period: 4, group: 9 },
+      { symbol: "Ni", name: "Níquel", atomic: 28, period: 4, group: 10 },
+      { symbol: "Cu", name: "Cobre", atomic: 29, period: 4, group: 11 },
+      { symbol: "Zn", name: "Zinc", atomic: 30, period: 4, group: 12 },
+      { symbol: "Ga", name: "Galio", atomic: 31, period: 4, group: 13 },
+      { symbol: "Ge", name: "Germanio", atomic: 32, period: 4, group: 14 },
+      { symbol: "As", name: "Arsénico", atomic: 33, period: 4, group: 15 },
+      { symbol: "Se", name: "Selenio", atomic: 34, period: 4, group: 16 },
+      { symbol: "Br", name: "Bromo", atomic: 35, period: 4, group: 17 },
+      { symbol: "Kr", name: "Kriptón", atomic: 36, period: 4, group: 18 },
+
+      // Periodo 5
+      { symbol: "Rb", name: "Rubidio", atomic: 37, period: 5, group: 1 },
+      { symbol: "Sr", name: "Estroncio", atomic: 38, period: 5, group: 2 },
+      { symbol: "Y", name: "Itrio", atomic: 39, period: 5, group: 3 },
+      { symbol: "Zr", name: "Circonio", atomic: 40, period: 5, group: 4 },
+      { symbol: "Nb", name: "Niobio", atomic: 41, period: 5, group: 5 },
+      { symbol: "Mo", name: "Molibdeno", atomic: 42, period: 5, group: 6 },
+      { symbol: "Tc", name: "Tecnecio", atomic: 43, period: 5, group: 7 },
+      { symbol: "Ru", name: "Rutenio", atomic: 44, period: 5, group: 8 },
+      { symbol: "Rh", name: "Rodio", atomic: 45, period: 5, group: 9 },
+      { symbol: "Pd", name: "Paladio", atomic: 46, period: 5, group: 10 },
+      { symbol: "Ag", name: "Plata", atomic: 47, period: 5, group: 11 },
+      { symbol: "Cd", name: "Cadmio", atomic: 48, period: 5, group: 12 },
+      { symbol: "In", name: "Indio", atomic: 49, period: 5, group: 13 },
+      { symbol: "Sn", name: "Estaño", atomic: 50, period: 5, group: 14 },
+      { symbol: "Sb", name: "Antimonio", atomic: 51, period: 5, group: 15 },
+      { symbol: "Te", name: "Telurio", atomic: 52, period: 5, group: 16 },
+      { symbol: "I", name: "Yodo", atomic: 53, period: 5, group: 17 },
+      { symbol: "Xe", name: "Xenón", atomic: 54, period: 5, group: 18 },
+
+      // Periodo 6 (lantánidos en fila separada)
+      { symbol: "Cs", name: "Cesio", atomic: 55, period: 6, group: 1 },
+      { symbol: "Ba", name: "Bario", atomic: 56, period: 6, group: 2 },
+      {
+        symbol: "La",
+        name: "Lantano",
+        atomic: 57,
+        period: 6,
+        group: 3
+      },
+      { symbol: "Hf", name: "Hafnio", atomic: 72, period: 6, group: 4 },
+      { symbol: "Ta", name: "Tantalio", atomic: 73, period: 6, group: 5 },
+      { symbol: "W", name: "Wolframio", atomic: 74, period: 6, group: 6 },
+      { symbol: "Re", name: "Renio", atomic: 75, period: 6, group: 7 },
+      { symbol: "Os", name: "Osmio", atomic: 76, period: 6, group: 8 },
+      { symbol: "Ir", name: "Iridio", atomic: 77, period: 6, group: 9 },
+      { symbol: "Pt", name: "Platino", atomic: 78, period: 6, group: 10 },
+      { symbol: "Au", name: "Oro", atomic: 79, period: 6, group: 11 },
+      { symbol: "Hg", name: "Mercurio", atomic: 80, period: 6, group: 12 },
+      { symbol: "Tl", name: "Talio", atomic: 81, period: 6, group: 13 },
+      { symbol: "Pb", name: "Plomo", atomic: 82, period: 6, group: 14 },
+      { symbol: "Bi", name: "Bismuto", atomic: 83, period: 6, group: 15 },
+      { symbol: "Po", name: "Polonio", atomic: 84, period: 6, group: 16 },
+      { symbol: "At", name: "Astato", atomic: 85, period: 6, group: 17 },
+      { symbol: "Rn", name: "Radón", atomic: 86, period: 6, group: 18 },
+
+      // Periodo 7 (actínidos en fila separada)
+      { symbol: "Fr", name: "Francio", atomic: 87, period: 7, group: 1 },
+      { symbol: "Ra", name: "Radio", atomic: 88, period: 7, group: 2 },
+      {
+        symbol: "Ac",
+        name: "Actinio",
+        atomic: 89,
+        period: 7,
+        group: 3
+      },
+      { symbol: "Rf", name: "Rutherfordio", atomic: 104, period: 7, group: 4 }
+    ];
+
+    const boardEl = document.getElementById("board");
+    const piecesEl = document.getElementById("pieces");
+    const statusEl = document.getElementById("status");
+    const messageEl = document.getElementById("message");
+    const resetBtn = document.getElementById("reset-btn");
+
+    let correctCount = 0;
+
+    function shuffle(array) {
+      const a = array.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function initBoard() {
+      boardEl.innerHTML = "";
+      elements.forEach((el) => {
+        const cell = document.createElement("div");
+        cell.className = "cell dropzone";
+        const col = el.displayCol || el.group;
+        const row = el.displayRow || el.period;
+        cell.style.gridColumn = col;
+        cell.style.gridRow = row;
+        cell.dataset.symbol = el.symbol;
+
+        const atomicSpan = document.createElement("span");
+        atomicSpan.className = "atomic";
+        atomicSpan.textContent = el.atomic;
+
+        const placeholder = document.createElement("span");
+        placeholder.className = "symbol-placeholder";
+        placeholder.textContent = "?";
+
+        cell.appendChild(atomicSpan);
+        cell.appendChild(placeholder);
+        boardEl.appendChild(cell);
+      });
+    }
+
+    function initPieces() {
+      piecesEl.innerHTML = "";
+      const shuffled = shuffle(elements);
+      shuffled.forEach((el) => {
+        const piece = document.createElement("div");
+        piece.className = "piece";
+        piece.dataset.symbol = el.symbol;
+
+        const atomicSpan = document.createElement("span");
+        atomicSpan.className = "atomic";
+        atomicSpan.textContent = el.atomic;
+
+        const symbolSpan = document.createElement("div");
+        symbolSpan.textContent = el.symbol;
+
+        const nameSpan = document.createElement("div");
+        nameSpan.className = "name";
+        nameSpan.textContent = el.name;
+
+        piece.appendChild(atomicSpan);
+        piece.appendChild(symbolSpan);
+        piece.appendChild(nameSpan);
+
+        piecesEl.appendChild(piece);
+      });
+    }
+
+    // --- Drag & drop con Pointer Events (funciona bien en iPad) ---
+    let draggingPiece = null;
+    let startX = 0;
+    let startY = 0;
+    let offsetX = 0;
+    let offsetY = 0;
+    let originalParent = null;
+    let originalNextSibling = null;
+    let currentDropzone = null;
+
+    function onPointerDown(e) {
+      const target = e.target.closest(".piece");
+      if (!target || target.classList.contains("correct")) return;
+
+      draggingPiece = target;
+      draggingPiece.classList.add("dragging");
+
+      // Guardamos el contenedor original por si hay que volver atrás
+      originalParent = draggingPiece.parentElement;
+      originalNextSibling = draggingPiece.nextSibling;
+
+      const rect = draggingPiece.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+
+      // Lo llevamos al final del body para controlar mejor el posicionamiento
+      document.body.appendChild(draggingPiece);
+      draggingPiece.style.position = "fixed";
+      draggingPiece.style.left = rect.left + "px";
+      draggingPiece.style.top = rect.top + "px";
+      draggingPiece.style.pointerEvents = "none";
+
+      e.preventDefault();
+    }
+
+    function onPointerMove(e) {
+      if (!draggingPiece) return;
+
+      const x = e.clientX;
+      const y = e.clientY;
+      draggingPiece.style.left = x - offsetX + "px";
+      draggingPiece.style.top = y - offsetY + "px";
+
+      // Detectar dropzone bajo el dedo
+      const elUnder = document.elementFromPoint(x, y);
+      const dz = elUnder && elUnder.closest(".dropzone");
+
+      if (currentDropzone && currentDropzone !== dz) {
+        currentDropzone.classList.remove("drop-highlight");
+        currentDropzone = null;
+      }
+
+      if (dz) {
+        currentDropzone = dz;
+        currentDropzone.classList.add("drop-highlight");
+      }
+    }
+
+    function onPointerUp(e) {
+      if (!draggingPiece) return;
+
+      if (currentDropzone) {
+        currentDropzone.classList.remove("drop-highlight");
+
+        const targetSymbol = currentDropzone.dataset.symbol;
+        const pieceSymbol = draggingPiece.dataset.symbol;
+
+        if (targetSymbol === pieceSymbol) {
+          // Correcto: encajamos
+          draggingPiece.classList.add("correct");
+          draggingPiece.classList.remove("dragging");
+          draggingPiece.style.position = "static";
+          draggingPiece.style.left = "";
+          draggingPiece.style.top = "";
+          draggingPiece.style.transform = "";
+          draggingPiece.style.pointerEvents = "";
+
+          // Metemos la ficha dentro de la celda
+          currentDropzone.innerHTML = "";
+          currentDropzone.appendChild(draggingPiece);
+
+          correctCount++;
+          updateStatus();
+
+          // ¿todo completo?
+          if (correctCount === elements.length) {
+            messageEl.textContent = "🎉 ¡Puzle completado! ¡Muy bien!";
+          } else {
+            messageEl.textContent = "✅ ¡Bien! Sigue colocando elementos.";
+          }
+
+          draggingPiece = null;
+          currentDropzone = null;
+          return;
+        }
+      }
+
+      // Si no es correcto o no hay dropzone, devolvemos la pieza
+      draggingPiece.classList.remove("dragging");
+      draggingPiece.style.position = "static";
+      draggingPiece.style.left = "";
+      draggingPiece.style.top = "";
+      draggingPiece.style.transform = "";
+      draggingPiece.style.pointerEvents = "";
+
+      if (originalParent) {
+        if (originalNextSibling) {
+          originalParent.insertBefore(draggingPiece, originalNextSibling);
+        } else {
+          originalParent.appendChild(draggingPiece);
+        }
+      }
+
+      draggingPiece = null;
+      currentDropzone = null;
+    }
+
+    function updateStatus() {
+      statusEl.textContent = `${correctCount}/${elements.length} colocados`;
+    }
+
+    function resetGame() {
+      correctCount = 0;
+      messageEl.textContent = "";
+      initBoard();
+      initPieces();
+      updateStatus();
+    }
+
+    // Eventos globales
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("pointermove", onPointerMove);
+    document.addEventListener("pointerup", onPointerUp);
+    document.addEventListener("pointercancel", onPointerUp);
+
+    resetBtn.addEventListener("click", resetGame);
+
+    // Inicializar
+    resetGame();
+  </script>
+</body>
+</html>
